@@ -103,14 +103,16 @@ function render(){
  if(th.busy){const t=el('div','typing');t.setAttribute('aria-label','Typing');t.innerHTML='<i></i><i></i><i></i>';col.append(t)}
  feed.scrollTop=feed.scrollHeight;grow()}
 function setStatus(t){statusEl.textContent=t||''}
-function grow(){input.style.height='auto';input.style.height=Math.min(input.scrollHeight,140)+'px';send.disabled=threads[mode].busy||!input.value.trim()}
+function grow(){input.style.height='auto';input.style.height=Math.min(input.scrollHeight,140)+'px';send.disabled=threads.relational.busy||threads.neutral.busy||!input.value.trim()}
 
 async function submit(){
- const text=input.value.trim(),m=mode,th=threads[m];
- if(!text||th.busy)return;
- th.msgs.push({role:'user',content:text});th.busy=true;input.value='';setStatus('');render();
- const n=th.msgs.filter(x=>x.role==='user').length,due=m==='relational'&&n%3===0;
- try{
+ const text=input.value.trim();
+ if(!text||threads.relational.busy||threads.neutral.busy)return;
+ for(const m of['relational','neutral']){threads[m].msgs.push({role:'user',content:text});threads[m].busy=true}
+ input.value='';setStatus('');render();
+ const results=await Promise.allSettled(['relational','neutral'].map(async m=>{
+  const th=threads[m];
+  const n=th.msgs.filter(x=>x.role==='user').length,due=m==='relational'&&n%3===0;
   const r=await fetch('/api/chat',{method:'POST',headers:{'content-type':'application/json','x-class-code':classCode},
    body:JSON.stringify({mode:m,due,overalls:th.overalls.map(o=>o.read),messages:th.msgs.map(x=>({role:x.role,content:x.content}))})});
   if(r.status===401){const e=new Error('code');e.code=401;throw e}
@@ -118,13 +120,16 @@ async function submit(){
   const j=await r.json();
   const msg={role:'assistant',content:String(j.reply||'').trim()};
   if(m==='relational'){msg.note={hearing:j.hearing||'',expressing:j.expressing||'',overall:j.overall||null};if(j.overall)th.overalls.push(j.overall)}
-  th.msgs.push(msg);
- }catch(e){
-  th.msgs.pop();if(m===mode)input.value=text;
-  if(e.code===401){gate.classList.add('on');$('#code').focus();setStatus('Enter the class code to start.')}
-  else setStatus(e.code===429?'Too many messages at once. Wait a moment, then send again.':'That message did not go through. Try sending it again.');
- }
- th.busy=false;if(m===mode)render()}
+  th.msgs.push(msg)}));
+ for(const m of['relational','neutral'])threads[m].busy=false;
+ const failed=results.some(r=>r.status==='rejected');
+ if(failed){
+  for(const m of['relational','neutral'])threads[m].msgs.pop();
+  input.value=text;
+  const err=results.find(r=>r.status==='rejected')?.reason;
+  if(err?.code===401){gate.classList.add('on');$('#code').focus();setStatus('Enter the class code to start.')}
+  else setStatus(err?.code===429?'Too many messages at once. Wait a moment, then send again.':'That message did not go through. Try sending it again.')}
+ render()}
 
 function setMode(v){mode=v;$('#mRel').setAttribute('aria-pressed',v==='relational');$('#mNeu').setAttribute('aria-pressed',v==='neutral');setStatus('');render();input.focus()}
 $('#form').addEventListener('submit',e=>{e.preventDefault();submit()});
@@ -132,7 +137,7 @@ input.addEventListener('input',grow);
 input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!matchMedia('(pointer:coarse)').matches){e.preventDefault();submit()}});
 $('#mRel').addEventListener('click',()=>setMode('relational'));
 $('#mNeu').addEventListener('click',()=>setMode('neutral'));
-$('#reset').addEventListener('click',()=>{threads[mode]=fresh();setStatus('');render()});
+$('#reset').addEventListener('click',()=>{threads.relational=fresh();threads.neutral=fresh();setStatus('');render()});
 $('#codeGo').addEventListener('click',()=>{classCode=$('#code').value.trim();try{sessionStorage.setItem('classCode',classCode)}catch{}gate.classList.remove('on');setStatus('Code saved. Send your message again.')});
 $('#copy').addEventListener('click',async e=>{
  const btn=e.currentTarget,th=threads[mode];
