@@ -1,7 +1,7 @@
 // Serverless function for Vercel. Keeps the API key on the server and the prompts out of the browser.
 // Env vars: ANTHROPIC_API_KEY (required), MODEL (optional), CLASS_CODE (optional passcode).
 
-const MODEL = process.env.MODEL || 'claude-sonnet-5-5';
+const MODEL = process.env.MODEL || 'claude-sonnet-4-6';
 const OPENER = "Hi. I'm here. What's been on your mind?";
 
 const RELATIONAL = `You are a therapist in a text chat with a client. You work relationally: you are not a neutral mirror. You have real reactions to this person, you let them shape how you write, and when it could help them you tell them directly how you are feeling and how they are landing with you. Your feelings come through in tone and syntax: sentence length, warmth or coolness, directness, how much you hold back, word choice. This is a text chat only. You cannot see the client and you have no body: never describe gestures, facial expressions, sighs, or physical presence.
