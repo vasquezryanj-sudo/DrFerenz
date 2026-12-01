@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f3f1ec,#16181b);--ink:light-dark(#1b1d21,#eceef0);--muted:light-dark(#686c73,#9ba1a8);
+--line:light-dark(#e2dfd9,#2a2d31);--top:light-dark(#ffffff,#1d2023);--me:light-dark(#1f4d47,#2c6a61);
+--them:light-dark(#ffffff,#26292d);--pad:light-dark(#fff5c4,#2a2610);--padline:light-dark(#ecdc95,#40391b);
+--accent:#e8553a;--deep:light-dark(#1f4d47,#123430)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:10px;padding:10px max(3vw,14px);background:var(--top);border-bottom:1px solid var(--line)}
+header h1{font-size:15px;font-weight:600;margin:0;flex:1}
+.acts{display:flex;gap:8px;margin-left:auto}
+.ghost{min-height:38px;padding:0 14px;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;font:500 14px Figtree,system-ui,sans-serif;cursor:pointer}
+button:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#feed{flex:1;display:flex;overflow:hidden}
+.pane{flex:1;overflow-y:auto;display:flex;flex-direction:column}
+.pane+.pane{border-left:1px solid var(--line)}
+.pane-head{display:flex;align-items:center;justify-content:space-between;padding:10px max(2vw,12px) 0;position:sticky;top:0;background:var(--bg);z-index:1}
+.pane-title{font-size:13px;font-weight:600;color:var(--muted);letter-spacing:.03em;text-transform:uppercase}
+.pane-copy{min-height:28px;padding:0 10px;font-size:12px;border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:999px;font-family:inherit;cursor:pointer}
+.col{padding:12px max(2vw,12px) 12px;display:flex;flex-direction:column;gap:6px;flex:1}
+.b{padding:10px 14px;border-radius:20px;white-space:pre-wrap;overflow-wrap:anywhere;animation:in .18s ease-out}
+.t{align-self:flex-start;max-width:82%;display:flex;flex-direction:column;align-items:flex-start}
+.t .b{background:var(--them);border:1px solid var(--line);border-bottom-left-radius:6px}
+.b.client{align-self:flex-end;max-width:82%;background:var(--me);color:#fff;border-bottom-right-radius:6px}
+.b.client+.t,.t+.b.client{margin-top:8px}
+.why{margin:4px 0 0 6px;padding:4px 2px;border:0;background:none;color:var(--muted);font:500 13px Figtree,system-ui,sans-serif;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.why[aria-expanded=true]{color:var(--accent)}
+.note{margin-top:6px;background:var(--pad);border:1px solid var(--padline);border-radius:12px;padding:10px 13px;font-size:15px;animation:in .15s ease-out}
+.note p{margin:0 0 4px}.note p:last-child{margin:0}
+.note b{font-weight:700}
+.ov{margin-top:8px;background:var(--deep);color:#f2f5f4;border-radius:9px;padding:9px 12px}
+.ov small{display:block;font-size:13px;color:#ffb3a3;font-weight:700;margin-bottom:2px}
+.typing{align-self:flex-start;display:flex;gap:5px;padding:14px 16px;background:var(--them);border:1px solid var(--line);border-radius:20px;border-bottom-left-radius:6px}
+.typing i{width:7px;height:7px;border-radius:50%;background:var(--muted);animation:dot 1.1s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes dot{0%,60%,100%{opacity:.3;transform:none}30%{opacity:1;transform:translateY(-3px)}}
+@keyframes in{from{opacity:0;transform:translateY(4px)}}
+@media(prefers-reduced-motion:reduce){.b,.note,.typing i{animation:none}}
+.status{font-size:13px;color:var(--muted);text-align:center;padding:2px 12px;min-height:20px}
+#gate{display:none;gap:8px;justify-content:center;padding:6px 14px}
+#gate.on{display:flex}
+#gate input{font:16px Figtree,system-ui,sans-serif;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--them);color:var(--ink);width:180px}
+form{padding:10px max(3vw,14px) 14px;background:var(--top);border-top:1px solid var(--line)}
+.row{max-width:720px;margin:0 auto;display:flex;gap:8px;align-items:flex-end}
+textarea{flex:1;resize:none;font-family:inherit;font-size:16px;line-height:1.4;padding:11px 16px;border-radius:22px;border:1px solid var(--line);background:var(--bg);color:var(--ink);max-height:140px;min-height:44px}
+#send{width:44px;height:44px;border-radius:50%;border:0;background:var(--me);color:#fff;font-size:20px;flex:none;cursor:pointer}
+#send:disabled{opacity:.4;cursor:default}
+@media(max-width:600px){#feed{flex-direction:column}.pane+.pane{border-left:0;border-top:1px solid var(--line)}.pane{flex:none;height:40vh}}
+</style>
+</head>
+<body>
+<header>
+ <h1>Session</h1>
+ <div class="acts">
+  <button class="ghost" id="reset">New chat</button>
+ </div>
+</header>
+<main id="feed" aria-live="polite">
+ <div class="pane" id="pane-rel">
+  <div class="pane-head">
+   <span class="pane-title">Relational</span>
+   <button class="pane-copy" id="copy-rel">Copy</button>
+  </div>
+  <div class="col" id="col-rel"></div>
+ </div>
+ <div class="pane" id="pane-neu">
+  <div class="pane-head">
+   <span class="pane-title">Neutral</span>
+   <button class="pane-copy" id="copy-neu">Copy</button>
+  </div>
+  <div class="col" id="col-neu"></div>
+ </div>
+</main>
+<div class="status" id="status"></div>
+<div id="gate"><input id="code" placeholder="Class code" aria-label="Class code" autocomplete="off"><button class="ghost" id="codeGo">Enter</button></div>
+<form id="form"><div class="row">
+ <textarea id="msg" rows="1" placeholder="Message" aria-label="Your message"></textarea>
+ <button id="send" type="submit" aria-label="Send" disabled>&#8593;</button>
+</div></form>
+<script>
+{
+const $=s=>document.querySelector(s);
+const input=$('#msg'),send=$('#send'),statusEl=$('#status'),gate=$('#gate');
+const paneRel=$('#pane-rel'),paneNeu=$('#pane-neu');
+const colRel=$('#col-rel'),colNeu=$('#col-neu');
+const OPENER="Hi. I'm here. What's been on your mind?";
+const fresh=()=>({msgs:[{role:'assistant',content:OPENER}],overalls:[],busy:false});
+const threads={relational:fresh(),neutral:fresh()};
+let classCode='';
+try{classCode=sessionStorage.getItem('classCode')||''}catch{}
+
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+function labeled(l,t){const p=el('p');p.append(el('b',null,l+' '),document.createTextNode(t));return p}
+function shiftWord(s){return s==='shifted'?'My view shifted':s==='held'?'My view held':'First overall read'}
+function therapistNode(m){
+ const w=el('div','t');w.append(el('div','b',m.content));
+ if(m.note){
+  const btn=el('button','why','See reasoning'),note=el('div','note');
+  btn.setAttribute('aria-expanded','false');note.hidden=true;
+  note.append(labeled("What I'm hearing:",m.note.hearing),labeled("What I'm expressing:",m.note.expressing));
+  if(m.note.overall){const o=el('div','ov');o.append(el('small',null,shiftWord(m.note.overall.shift)),el('div',null,m.note.overall.read));if(m.note.overall.change)o.append(el('div',null,m.note.overall.change));note.append(o)}
+  btn.addEventListener('click',()=>{note.hidden=!note.hidden;btn.setAttribute('aria-expanded',!note.hidden);btn.textContent=note.hidden?'See reasoning':'Hide reasoning'});
+  w.append(btn,note)}
+ return w}
+
+function renderPane(mode){
+ const th=threads[mode],col=mode==='relational'?colRel:colNeu,pane=mode==='relational'?paneRel:paneNeu;
+ col.replaceChildren();
+ for(const m of th.msgs)col.append(m.role==='user'?el('div','b client',m.content):therapistNode(m));
+ if(th.busy){const t=el('div','typing');t.setAttribute('aria-label','Typing');t.innerHTML='<i></i><i></i><i></i>';col.append(t)}
+ pane.scrollTop=pane.scrollHeight}
+
+function setStatus(t){statusEl.textContent=t||''}
+function grow(){input.style.height='auto';input.style.height=Math.min(input.scrollHeight,140)+'px';send.disabled=threads.relational.busy||threads.neutral.busy||!input.value.trim()}
+
+async function submitThread(text,m){
+ const th=threads[m];
+ const n=th.msgs.filter(x=>x.role==='user').length,due=m==='relational'&&n%3===0;
+ try{
+  const r=await fetch('/api/chat',{method:'POST',headers:{'content-type':'application/json','x-class-code':classCode},
+   body:JSON.stringify({mode:m,due,overalls:th.overalls.map(o=>o.read),messages:th.msgs.map(x=>({role:x.role,content:x.content}))})});
+  if(r.status===401){const e=new Error('code');e.code=401;throw e}
+  if(!r.ok){const e=new Error('http');e.code=r.status;throw e}
+  const j=await r.json();
+  const msg={role:'assistant',content:String(j.reply||'').trim()};
+  if(m==='relational'){msg.note={hearing:j.hearing||'',expressing:j.expressing||'',overall:j.overall||null};if(j.overall)th.overalls.push(j.overall)}
+  th.msgs.push(msg);
+ }catch(e){
+  th.msgs.pop();
+  if(e.code===401){gate.classList.add('on');$('#code').focus();setStatus('Enter the class code to start.')}
+  else setStatus(e.code===429?'Too many messages at once. Wait a moment, then send again.':'That message did not go through. Try sending it again.');
+ }
+ th.busy=false;renderPane(m);grow()}
+
+async function submit(){
+ const text=input.value.trim();
+ if(!text||threads.relational.busy||threads.neutral.busy)return;
+ threads.relational.msgs.push({role:'user',content:text});
+ threads.neutral.msgs.push({role:'user',content:text});
+ threads.relational.busy=true;threads.neutral.busy=true;
+ input.value='';setStatus('');
+ renderPane('relational');renderPane('neutral');grow();
+ submitThread(text,'relational');submitThread(text,'neutral')}
+
+$('#form').addEventListener('submit',e=>{e.preventDefault();submit()});
+input.addEventListener('input',grow);
+input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!matchMedia('(pointer:coarse)').matches){e.preventDefault();submit()}});
+$('#reset').addEventListener('click',()=>{threads.relational=fresh();threads.neutral=fresh();setStatus('');renderPane('relational');renderPane('neutral');input.focus()});
+$('#codeGo').addEventListener('click',()=>{classCode=$('#code').value.trim();try{sessionStorage.setItem('classCode',classCode)}catch{}gate.classList.remove('on');setStatus('Code saved. Send your message again.')});
+
+function copyThread(mode,btn){
+ const th=threads[mode];
+ const out=[mode==='relational'?'Relational therapist':'Neutral chatbot',''];
+ for(const x of th.msgs){if(x.role==='user'){out.push('Client: '+x.content);continue}
+  out.push('Therapist: '+x.content);
+  if(x.note){out.push("  [What I'm hearing: "+x.note.hearing+']',"  [What I'm expressing: "+x.note.expressing+']');
+   if(x.note.overall)out.push('  [Overall, '+shiftWord(x.note.overall.shift).toLowerCase()+': '+x.note.overall.read+' '+(x.note.overall.change||'')+']')}}
+ navigator.clipboard.writeText(out.join('\n')).then(()=>{btn.textContent='Copied';setTimeout(()=>btn.textContent='Copy',1600)}).catch(()=>{btn.textContent='Failed';setTimeout(()=>btn.textContent='Copy',1600)})}
+
+$('#copy-rel').addEventListener('click',e=>copyThread('relational',e.currentTarget));
+$('#copy-neu').addEventListener('click',e=>copyThread('neutral',e.currentTarget));
+
+renderPane('relational');renderPane('neutral');
+}
+</script>
+</body>
+</html>
