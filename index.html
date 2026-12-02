@@ -15,20 +15,22 @@
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;display:flex;flex-direction:column}
-header{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px max(3vw,14px);background:var(--top);border-bottom:1px solid var(--line)}
-.seg{display:flex;background:var(--bg);border-radius:999px;padding:3px;flex:1;max-width:340px}
-.seg button{flex:1;min-height:38px;border:0;border-radius:999px;background:transparent;color:var(--ink);font:600 14px Figtree,system-ui,sans-serif;cursor:pointer}
-.seg button[aria-pressed=true]{background:var(--top);box-shadow:0 1px 3px #0002}
+header{display:flex;align-items:center;gap:10px;padding:10px max(3vw,14px);background:var(--top);border-bottom:1px solid var(--line)}
+header h1{font-size:15px;font-weight:600;margin:0;flex:1}
 .acts{display:flex;gap:8px;margin-left:auto}
 .ghost{min-height:38px;padding:0 14px;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;font:500 14px Figtree,system-ui,sans-serif;cursor:pointer}
-button:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-#feed{flex:1;overflow-y:auto;padding:22px max(3vw,14px) 12px}
-.col{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:6px}
-.who{font-size:13px;color:var(--muted);text-align:center;margin-bottom:10px}
-.t{align-self:flex-start;max-width:80%;display:flex;flex-direction:column;align-items:flex-start}
+button:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#feed{flex:1;display:flex;overflow:hidden}
+.pane{flex:1;overflow-y:auto;display:flex;flex-direction:column}
+.pane+.pane{border-left:1px solid var(--line)}
+.pane-head{display:flex;align-items:center;justify-content:space-between;padding:10px max(2vw,12px) 0;position:sticky;top:0;background:var(--bg);z-index:1}
+.pane-title{font-size:13px;font-weight:600;color:var(--muted);letter-spacing:.03em;text-transform:uppercase}
+.pane-copy{min-height:28px;padding:0 10px;font-size:12px;border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:999px;font-family:inherit;cursor:pointer}
+.col{padding:12px max(2vw,12px) 12px;display:flex;flex-direction:column;gap:6px;flex:1}
 .b{padding:10px 14px;border-radius:20px;white-space:pre-wrap;overflow-wrap:anywhere;animation:in .18s ease-out}
+.t{align-self:flex-start;max-width:82%;display:flex;flex-direction:column;align-items:flex-start}
 .t .b{background:var(--them);border:1px solid var(--line);border-bottom-left-radius:6px}
-.b.client{align-self:flex-end;max-width:80%;background:var(--me);color:#fff;border-bottom-right-radius:6px}
+.b.client{align-self:flex-end;max-width:82%;background:var(--me);color:#fff;border-bottom-right-radius:6px}
 .b.client+.t,.t+.b.client{margin-top:8px}
 .why{margin:4px 0 0 6px;padding:4px 2px;border:0;background:none;color:var(--muted);font:500 13px Figtree,system-ui,sans-serif;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .why[aria-expanded=true]{color:var(--accent)}
@@ -52,21 +54,32 @@ form{padding:10px max(3vw,14px) 14px;background:var(--top);border-top:1px solid 
 textarea{flex:1;resize:none;font-family:inherit;font-size:16px;line-height:1.4;padding:11px 16px;border-radius:22px;border:1px solid var(--line);background:var(--bg);color:var(--ink);max-height:140px;min-height:44px}
 #send{width:44px;height:44px;border-radius:50%;border:0;background:var(--me);color:#fff;font-size:20px;flex:none;cursor:pointer}
 #send:disabled{opacity:.4;cursor:default}
-@media(max-width:520px){.seg{max-width:none;flex-basis:100%;order:2}.acts{margin-left:0;width:100%;justify-content:space-between}.t,.b.client{max-width:88%}}
+@media(max-width:600px){#feed{flex-direction:column}.pane+.pane{border-left:0;border-top:1px solid var(--line)}.pane{flex:none;height:40vh}}
 </style>
 </head>
 <body>
 <header>
- <div class="seg" role="group" aria-label="Therapist">
-  <button id="mRel" aria-pressed="true">Relational</button>
-  <button id="mNeu" aria-pressed="false">Neutral</button>
- </div>
+ <h1>Session</h1>
  <div class="acts">
-  <button class="ghost" id="copy">Copy chat</button>
   <button class="ghost" id="reset">New chat</button>
  </div>
 </header>
-<main id="feed" aria-live="polite"><div class="col" id="col"></div></main>
+<main id="feed" aria-live="polite">
+ <div class="pane" id="pane-rel">
+  <div class="pane-head">
+   <span class="pane-title">Relational</span>
+   <button class="pane-copy" id="copy-rel">Copy</button>
+  </div>
+  <div class="col" id="col-rel"></div>
+ </div>
+ <div class="pane" id="pane-neu">
+  <div class="pane-head">
+   <span class="pane-title">Neutral</span>
+   <button class="pane-copy" id="copy-neu">Copy</button>
+  </div>
+  <div class="col" id="col-neu"></div>
+ </div>
+</main>
 <div class="status" id="status"></div>
 <div id="gate"><input id="code" placeholder="Class code" aria-label="Class code" autocomplete="off"><button class="ghost" id="codeGo">Enter</button></div>
 <form id="form"><div class="row">
@@ -76,12 +89,13 @@ textarea{flex:1;resize:none;font-family:inherit;font-size:16px;line-height:1.4;p
 <script>
 {
 const $=s=>document.querySelector(s);
-const feed=$('#feed'),col=$('#col'),input=$('#msg'),send=$('#send'),statusEl=$('#status'),gate=$('#gate');
+const input=$('#msg'),send=$('#send'),statusEl=$('#status'),gate=$('#gate');
+const paneRel=$('#pane-rel'),paneNeu=$('#pane-neu');
+const colRel=$('#col-rel'),colNeu=$('#col-neu');
 const OPENER="Hi. I'm here. What's been on your mind?";
-const LABEL={relational:'Relational therapist. Tap "See reasoning" under a reply.',neutral:'Neutral chatbot.'};
 const fresh=()=>({msgs:[{role:'assistant',content:OPENER}],overalls:[],busy:false});
 const threads={relational:fresh(),neutral:fresh()};
-let mode='relational',classCode='';
+let classCode='';
 try{classCode=sessionStorage.getItem('classCode')||''}catch{}
 
 function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
@@ -97,22 +111,21 @@ function therapistNode(m){
   btn.addEventListener('click',()=>{note.hidden=!note.hidden;btn.setAttribute('aria-expanded',!note.hidden);btn.textContent=note.hidden?'See reasoning':'Hide reasoning'});
   w.append(btn,note)}
  return w}
-function render(){
- const th=threads[mode];col.replaceChildren(el('div','who',LABEL[mode]));
+
+function renderPane(mode){
+ const th=threads[mode],col=mode==='relational'?colRel:colNeu,pane=mode==='relational'?paneRel:paneNeu;
+ col.replaceChildren();
  for(const m of th.msgs)col.append(m.role==='user'?el('div','b client',m.content):therapistNode(m));
  if(th.busy){const t=el('div','typing');t.setAttribute('aria-label','Typing');t.innerHTML='<i></i><i></i><i></i>';col.append(t)}
- feed.scrollTop=feed.scrollHeight;grow()}
+ pane.scrollTop=pane.scrollHeight}
+
 function setStatus(t){statusEl.textContent=t||''}
 function grow(){input.style.height='auto';input.style.height=Math.min(input.scrollHeight,140)+'px';send.disabled=threads.relational.busy||threads.neutral.busy||!input.value.trim()}
 
-async function submit(){
- const text=input.value.trim();
- if(!text||threads.relational.busy||threads.neutral.busy)return;
- for(const m of['relational','neutral']){threads[m].msgs.push({role:'user',content:text});threads[m].busy=true}
- input.value='';setStatus('');render();
- const results=await Promise.allSettled(['relational','neutral'].map(async m=>{
-  const th=threads[m];
-  const n=th.msgs.filter(x=>x.role==='user').length,due=m==='relational'&&n%3===0;
+async function submitThread(text,m){
+ const th=threads[m];
+ const n=th.msgs.filter(x=>x.role==='user').length,due=m==='relational'&&n%3===0;
+ try{
   const r=await fetch('/api/chat',{method:'POST',headers:{'content-type':'application/json','x-class-code':classCode},
    body:JSON.stringify({mode:m,due,overalls:th.overalls.map(o=>o.read),messages:th.msgs.map(x=>({role:x.role,content:x.content}))})});
   if(r.status===401){const e=new Error('code');e.code=401;throw e}
@@ -120,35 +133,43 @@ async function submit(){
   const j=await r.json();
   const msg={role:'assistant',content:String(j.reply||'').trim()};
   if(m==='relational'){msg.note={hearing:j.hearing||'',expressing:j.expressing||'',overall:j.overall||null};if(j.overall)th.overalls.push(j.overall)}
-  th.msgs.push(msg)}));
- for(const m of['relational','neutral'])threads[m].busy=false;
- const failed=results.some(r=>r.status==='rejected');
- if(failed){
-  for(const m of['relational','neutral'])threads[m].msgs.pop();
-  input.value=text;
-  const err=results.find(r=>r.status==='rejected')?.reason;
-  if(err?.code===401){gate.classList.add('on');$('#code').focus();setStatus('Enter the class code to start.')}
-  else setStatus(err?.code===429?'Too many messages at once. Wait a moment, then send again.':'That message did not go through. Try sending it again.')}
- render()}
+  th.msgs.push(msg);
+ }catch(e){
+  th.msgs.pop();
+  if(e.code===401){gate.classList.add('on');$('#code').focus();setStatus('Enter the class code to start.')}
+  else setStatus(e.code===429?'Too many messages at once. Wait a moment, then send again.':'That message did not go through. Try sending it again.');
+ }
+ th.busy=false;renderPane(m);grow()}
 
-function setMode(v){mode=v;$('#mRel').setAttribute('aria-pressed',v==='relational');$('#mNeu').setAttribute('aria-pressed',v==='neutral');setStatus('');render();input.focus()}
+async function submit(){
+ const text=input.value.trim();
+ if(!text||threads.relational.busy||threads.neutral.busy)return;
+ threads.relational.msgs.push({role:'user',content:text});
+ threads.neutral.msgs.push({role:'user',content:text});
+ threads.relational.busy=true;threads.neutral.busy=true;
+ input.value='';setStatus('');
+ renderPane('relational');renderPane('neutral');grow();
+ submitThread(text,'relational');submitThread(text,'neutral')}
+
 $('#form').addEventListener('submit',e=>{e.preventDefault();submit()});
 input.addEventListener('input',grow);
 input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!matchMedia('(pointer:coarse)').matches){e.preventDefault();submit()}});
-$('#mRel').addEventListener('click',()=>setMode('relational'));
-$('#mNeu').addEventListener('click',()=>setMode('neutral'));
-$('#reset').addEventListener('click',()=>{threads.relational=fresh();threads.neutral=fresh();setStatus('');render()});
+$('#reset').addEventListener('click',()=>{threads.relational=fresh();threads.neutral=fresh();setStatus('');renderPane('relational');renderPane('neutral');input.focus()});
 $('#codeGo').addEventListener('click',()=>{classCode=$('#code').value.trim();try{sessionStorage.setItem('classCode',classCode)}catch{}gate.classList.remove('on');setStatus('Code saved. Send your message again.')});
-$('#copy').addEventListener('click',async e=>{
- const btn=e.currentTarget,th=threads[mode];
+
+function copyThread(mode,btn){
+ const th=threads[mode];
  const out=[mode==='relational'?'Relational therapist':'Neutral chatbot',''];
  for(const x of th.msgs){if(x.role==='user'){out.push('Client: '+x.content);continue}
   out.push('Therapist: '+x.content);
   if(x.note){out.push("  [What I'm hearing: "+x.note.hearing+']',"  [What I'm expressing: "+x.note.expressing+']');
    if(x.note.overall)out.push('  [Overall, '+shiftWord(x.note.overall.shift).toLowerCase()+': '+x.note.overall.read+' '+(x.note.overall.change||'')+']')}}
- try{await navigator.clipboard.writeText(out.join('\n'));btn.textContent='Copied'}catch{btn.textContent='Copy failed'}
- setTimeout(()=>btn.textContent='Copy chat',1600)});
-render();
+ navigator.clipboard.writeText(out.join('\n')).then(()=>{btn.textContent='Copied';setTimeout(()=>btn.textContent='Copy',1600)}).catch(()=>{btn.textContent='Failed';setTimeout(()=>btn.textContent='Copy',1600)})}
+
+$('#copy-rel').addEventListener('click',e=>copyThread('relational',e.currentTarget));
+$('#copy-neu').addEventListener('click',e=>copyThread('neutral',e.currentTarget));
+
+renderPane('relational');renderPane('neutral');
 }
 </script>
 </body>
